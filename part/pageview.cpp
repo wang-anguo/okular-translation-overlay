@@ -70,6 +70,7 @@
 // local includes
 #include "annotationpopup.h"
 #include "annotwindow.h"
+#include "translation/translationdocument.h"
 #include "colormodemenu.h"
 #include "core/annotations.h"
 #include "core/signatureutils.h"
@@ -495,10 +496,13 @@ OkularTTS *PageViewPrivate::tts()
  *  other misc functions: only slotRequestVisiblePixmaps and pickItemOnPoint noticeable,
  * and many insignificant stuff like this comment :-)
  */
-PageView::PageView(QWidget *parent, Okular::Document *document)
+PageView::PageView(QWidget *parent, Okular::Document *document,
+                   TranslationDocument *translationDocument)
     : QAbstractScrollArea(parent)
     , Okular::View(QStringLiteral("PageView"))
 {
+    m_translationDocument = translationDocument;
+
     // create and initialize private storage structure
     d = new PageViewPrivate(this);
     d->document = document;
@@ -691,6 +695,23 @@ PageView::~PageView()
     delete d->formsWidgetController;
     d->document->removeObserver(this);
     delete d;
+}
+
+void PageView::setTranslationBackgroundMode(
+    TranslationBackgroundMode mode)
+{
+    if (m_translationBackgroundMode == mode) {
+        return;
+    }
+
+    m_translationBackgroundMode = mode;
+    viewport()->update();
+}
+
+PageView::TranslationBackgroundMode
+PageView::translationBackgroundMode() const
+{
+    return m_translationBackgroundMode;
 }
 
 Okular::Annotation *PageView::focusedAnnotation() const
@@ -3856,6 +3877,52 @@ void PageView::drawDocumentOnPainter(const QRect contentsRect, QPainter *p)
             }
             const QRect pixmapRect = contentsRect.intersected(itemGeometry).translated(-item->croppedGeometry().topLeft());
             PagePainter::paintCroppedPageOnPainter(p, item->page(), this, pageflags, item->uncroppedWidth(), item->uncroppedHeight(), pixmapRect, item->crop(), viewPortPoint);
+
+            // Translation overlay: draw translations from JSON.
+            if (m_translationDocument) {
+                const int okularPageIndex = item->pageNumber();
+
+                const auto translationBlocks =
+                    m_translationDocument->blocksForOkularPage(
+                        okularPageIndex
+                    );
+
+                for (const auto &block : translationBlocks) {
+                    if (block.translatedText.trimmed().isEmpty()) {
+                        continue;
+                    }
+
+                    const QRectF translationRect(
+                        itemGeometry.width() * block.bbox.left(),
+                        itemGeometry.height() * block.bbox.top(),
+                        itemGeometry.width() * block.bbox.width(),
+                        itemGeometry.height() * block.bbox.height()
+                    );
+
+                    p->save();
+                    // Draw an opaque background when requested.
+                    if (m_translationBackgroundMode ==
+                        TranslationBackgroundMode::Opaque) {
+                        p->fillRect(translationRect, Qt::white);
+                    }
+                    p->setPen(QColor(0, 80, 220, 220));
+
+                    QFont translationFont = p->font();
+                    translationFont.setPixelSize(
+                        qMax(1, qRound(translationRect.height() * 0.8))
+                    );
+                    p->setFont(translationFont);
+
+                    p->drawText(
+                        translationRect,
+                        Qt::AlignCenter,
+                        block.translatedText
+                    );
+
+                    p->restore();
+                }
+            }
+
         }
 
         // remove painted area from 'remainingArea' and restore painter

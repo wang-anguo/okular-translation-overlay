@@ -534,6 +534,9 @@ if(BUILD_DESKTOP)
     part/pagesizelabel.cpp
     part/pageviewannotator.cpp
     part/pageviewmouseannotation.cpp
+    part/translation/translationblock.h
+    part/translation/translationdocument.h
+    part/translation/translationdocument.cpp
     part/pageview.cpp
     part/magnifierview.cpp
     part/pageviewutils.cpp

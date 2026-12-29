@@ -40,6 +40,8 @@
 #include "../kdocumentviewer.h"
 
 #include "okularpart_export.h"
+#include "translation/translationdocument.h"
+
 
 class QAction;
 class QWidget;
@@ -369,6 +371,7 @@ private:
     KMessageWidget *m_signatureInProgressMessage;
     QPointer<ThumbnailList> m_thumbnailList;
     QPointer<PageView> m_pageView;
+    TranslationDocument m_translationDocument;
     QPointer<TOC> m_toc;
     bool m_tocEnabled;
     QPointer<MiniBarLogic> m_miniBarLogic;

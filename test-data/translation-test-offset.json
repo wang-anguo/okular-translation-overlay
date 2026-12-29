@@ -1,0 +1,47 @@
+{
+  "document": {
+    "title": "A First Course in the Finite Element Method"
+  },
+  "page_mapping": {
+    "cover_pages": 4,
+    "contents_pages": 20
+  },
+  "translations": [
+    {
+      "id": "text_001",
+      "page": 25,
+      "bbox": [
+        0.135667,
+        0.108756,
+        0.358862,
+        0.152995
+      ],
+      "source": "Introduction",
+      "translation": "引言"
+    },
+    {
+      "id": "text_002",
+      "page": 25,
+      "bbox": [
+        0.2,
+        0.3,
+        0.5,
+        0.35
+      ],
+      "source": "Finite Element Method",
+      "translation": "有限元方法"
+    },
+    {
+      "id": "text_003",
+      "page": 26,
+      "bbox": [
+        0.15,
+        0.2,
+        0.45,
+        0.25
+      ],
+      "source": "Element Formulation",
+      "translation": "单元公式推导"
+    }
+  ]
+}

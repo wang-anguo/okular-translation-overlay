@@ -49,6 +49,7 @@ class SignatureAnnotation;
 }
 
 class PageViewPrivate;
+class TranslationDocument;
 
 class QGestureEvent;
 class QNativeGestureEvent;
@@ -63,7 +64,7 @@ class OKULARPART_EXPORT PageView : public QAbstractScrollArea, public Okular::Do
     Q_OBJECT
 
 public:
-    PageView(QWidget *parent, Okular::Document *document);
+    PageView(QWidget *parent, Okular::Document *document, TranslationDocument *translationDocument);
     ~PageView() override;
 
     bool mapGlobalPosToPagePoint(QPoint globalPos, int *pageNumber, Okular::NormalizedPoint *point) const;
@@ -83,7 +84,16 @@ public:
         AsProvided,
         WithoutLineBreaks,
     };
+    enum class TranslationBackgroundMode {
+        Transparent,
+        Opaque
+    };
 
+    void setTranslationBackgroundMode(
+        TranslationBackgroundMode mode
+    );
+
+    TranslationBackgroundMode translationBackgroundMode() const;
     // create actions that interact with this widget
     void setupBaseActions(KActionCollection *ac);
     void setupViewerActions(KActionCollection *ac);
@@ -282,6 +292,11 @@ private:
 
     // don't want to expose classes in here
     class PageViewPrivate *d;
+private:
+    TranslationDocument *m_translationDocument = nullptr;
+
+    TranslationBackgroundMode m_translationBackgroundMode =
+        TranslationBackgroundMode::Transparent;
 
 private Q_SLOTS:
     // used to decouple the notifyViewportChanged calle

@@ -36,6 +36,8 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFile>
+#include <QDir>
+#include <QDebug>
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QJsonArray>
@@ -482,7 +484,7 @@ Part::Part(QObject *parent, const QVariantList &args)
     connect(finishSigningAction, &QAction::triggered, this, &Part::finishSigning);
     m_signatureInProgressMessage->addAction(finishSigningAction);
     rightLayout->addWidget(m_signatureInProgressMessage);
-    m_pageView = new PageView(rightContainer, m_document);
+    m_pageView = new PageView(rightContainer, m_document, &m_translationDocument);
     rightContainer->setFocusProxy(m_pageView);
     QMetaObject::invokeMethod(m_pageView, "setFocus", Qt::QueuedConnection); // usability setting
     //    m_splitter->setFocusProxy(m_pageView);
@@ -1610,6 +1612,28 @@ bool Part::openFile()
     }
 
     if (ok) {
+        // TEMP: load translation JSON for MVP testing
+        const QString translationJsonPath =
+            QDir::homePath()
+            + QStringLiteral("/sky/okular/okular/test-data/translation-test.json");
+
+        QString translationError;
+        if (!m_translationDocument.loadFromJson(
+                translationJsonPath, &translationError)) {
+            qWarning() << "[Translation]"
+                       << "Failed to load:"
+                       << translationJsonPath
+                       << translationError;
+        } else {
+            qDebug() << "[Translation]"
+                     << "Loaded"
+                     << m_translationDocument.blockCount()
+                     << "translation blocks";
+
+            if (m_pageView) {
+                m_pageView->viewport()->update();
+            }
+        }
         auto refreshMessage = [this]() {
             KMessageWidget::MessageType messageType;
             QString message;
@@ -1927,6 +1951,7 @@ bool Part::closeUrl(bool promptToSave)
     }
 
     m_document->setHistoryClean(true);
+    m_translationDocument.clear();
 
     if (!m_temporaryLocalFile.isNull() && m_temporaryLocalFile != localFilePath()) {
         QFile::remove(m_temporaryLocalFile);
