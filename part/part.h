@@ -163,6 +163,8 @@ public:
     QAbstractItemModel *annotationsModel() const;
 
 public Q_SLOTS: // dbus
+    Q_SCRIPTABLE void setTranslationEnabled(bool enabled);
+    Q_SCRIPTABLE bool translationEnabled() const;
     Q_SCRIPTABLE Q_NOREPLY void goToPage(uint page) override;
     Q_SCRIPTABLE Q_NOREPLY void openDocument(const QString &doc);
     Q_SCRIPTABLE uint pages();

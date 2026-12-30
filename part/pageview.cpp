@@ -714,6 +714,21 @@ PageView::translationBackgroundMode() const
     return m_translationBackgroundMode;
 }
 
+void PageView::setTranslationEnabled(bool enabled)
+{
+    if (m_translationEnabled == enabled) {
+        return;
+    }
+
+    m_translationEnabled = enabled;
+    viewport()->update();
+}
+
+bool PageView::translationEnabled() const
+{
+    return m_translationEnabled;
+}
+
 Okular::Annotation *PageView::focusedAnnotation() const
 {
     return d->mouseAnnotation ? d->mouseAnnotation->annotation() : nullptr;
@@ -3879,7 +3894,7 @@ void PageView::drawDocumentOnPainter(const QRect contentsRect, QPainter *p)
             PagePainter::paintCroppedPageOnPainter(p, item->page(), this, pageflags, item->uncroppedWidth(), item->uncroppedHeight(), pixmapRect, item->crop(), viewPortPoint);
 
             // Translation overlay: draw translations from JSON.
-            if (m_translationDocument) {
+            if (m_translationEnabled && m_translationDocument) {
                 const int okularPageIndex = item->pageNumber();
 
                 const auto translationBlocks =

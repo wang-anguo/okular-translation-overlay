@@ -94,6 +94,8 @@ public:
     );
 
     TranslationBackgroundMode translationBackgroundMode() const;
+    void setTranslationEnabled(bool enabled);
+    bool translationEnabled() const;
     // create actions that interact with this widget
     void setupBaseActions(KActionCollection *ac);
     void setupViewerActions(KActionCollection *ac);
@@ -294,7 +296,7 @@ private:
     class PageViewPrivate *d;
 private:
     TranslationDocument *m_translationDocument = nullptr;
-
+    bool m_translationEnabled = true;
     TranslationBackgroundMode m_translationBackgroundMode =
         TranslationBackgroundMode::Transparent;
 

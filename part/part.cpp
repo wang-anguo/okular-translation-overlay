@@ -1293,6 +1293,18 @@ uint Part::currentPage()
     return m_document->pages() ? m_document->currentPage() + 1 : 0;
 }
 
+void Part::setTranslationEnabled(bool enabled)
+{
+    if (m_pageView) {
+        m_pageView->setTranslationEnabled(enabled);
+    }
+}
+
+bool Part::translationEnabled() const
+{
+    return m_pageView && m_pageView->translationEnabled();
+}
+
 QString Part::currentDocument()
 {
     return m_document->currentDocument().toDisplayString(QUrl::PreferLocalFile);
