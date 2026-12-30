@@ -1351,6 +1351,42 @@ QString Part::translationFile() const
     return m_translationFilePath;
 }
 
+void Part::setTranslationBackgroundMode(const QString &mode)
+{
+    if (!m_pageView) {
+        return;
+    }
+
+    if (mode == QStringLiteral("transparent")) {
+        m_pageView->setTranslationBackgroundMode(
+            PageView::TranslationBackgroundMode::Transparent);
+    } else if (mode == QStringLiteral("opaque")) {
+        m_pageView->setTranslationBackgroundMode(
+            PageView::TranslationBackgroundMode::Opaque);
+    } else {
+        qWarning() << "[Translation]"
+                   << "Invalid background mode:"
+                   << mode;
+    }
+}
+
+QString Part::translationBackgroundMode() const
+{
+    if (!m_pageView) {
+        return QStringLiteral("transparent");
+    }
+
+    switch (m_pageView->translationBackgroundMode()) {
+    case PageView::TranslationBackgroundMode::Transparent:
+        return QStringLiteral("transparent");
+
+    case PageView::TranslationBackgroundMode::Opaque:
+        return QStringLiteral("opaque");
+    }
+
+    return QStringLiteral("transparent");
+}
+
 QString Part::currentDocument()
 {
     return m_document->currentDocument().toDisplayString(QUrl::PreferLocalFile);

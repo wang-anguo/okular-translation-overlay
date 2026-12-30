@@ -168,6 +168,8 @@ public Q_SLOTS: // dbus
     Q_SCRIPTABLE bool loadTranslationFile(const QString &path);
     Q_SCRIPTABLE void clearTranslation();
     Q_SCRIPTABLE QString translationFile() const;
+    Q_SCRIPTABLE void setTranslationBackgroundMode(const QString &mode);
+    Q_SCRIPTABLE QString translationBackgroundMode() const;
     Q_SCRIPTABLE Q_NOREPLY void goToPage(uint page) override;
     Q_SCRIPTABLE Q_NOREPLY void openDocument(const QString &doc);
     Q_SCRIPTABLE uint pages();
