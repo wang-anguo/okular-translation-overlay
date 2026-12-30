@@ -1,10 +1,12 @@
 #include "translationdocument.h"
 
 #include <QFile>
+#include <QColor>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QSet>
 
 #include <cmath>
 
@@ -56,6 +58,97 @@ void setError(QString *errorMessage, const QString &message)
     }
 }
 
+bool readTranslationStyle(
+    const QJsonObject &object,
+    TranslationStyle &style
+)
+{
+    // 字号
+    if (object.contains(QStringLiteral("font_size"))) {
+        if (!readPositiveInteger(
+                object,
+                QStringLiteral("font_size"),
+                style.fontSize) ||
+            style.fontSize > 512) {
+            return false;
+        }
+    }
+
+    // 字号模式
+    if (object.contains(QStringLiteral("font_size_mode"))) {
+        const QJsonValue value =
+            object.value(QStringLiteral("font_size_mode"));
+
+        if (!value.isString()) {
+            return false;
+        }
+
+        const QString mode = value.toString();
+
+        if (mode == QStringLiteral("auto")) {
+            style.autoFontSize = true;
+        } else if (mode == QStringLiteral("fixed")) {
+            style.autoFontSize = false;
+        } else {
+            return false;
+        }
+    }
+
+    // 字体颜色
+    if (object.contains(QStringLiteral("color"))) {
+        const QJsonValue value =
+            object.value(QStringLiteral("color"));
+
+        if (!value.isString()) {
+            return false;
+        }
+
+        const QString colorText = value.toString();
+
+        if (colorText.size() != 7 ||
+            !colorText.startsWith(QLatin1Char('#'))) {
+            return false;
+        }
+
+        const QColor color(colorText);
+
+        if (!color.isValid()) {
+            return false;
+        }
+
+        style.color = color;
+    }
+
+    // 透明度
+    if (object.contains(QStringLiteral("opacity"))) {
+        int opacity = 0;
+
+        if (!readNonNegativeInteger(
+                object,
+                QStringLiteral("opacity"),
+                opacity) ||
+            opacity > 255) {
+            return false;
+        }
+
+        style.opacity = opacity;
+    }
+
+    // 粗体
+    if (object.contains(QStringLiteral("bold"))) {
+        const QJsonValue value =
+            object.value(QStringLiteral("bold"));
+
+        if (!value.isBool()) {
+            return false;
+        }
+
+        style.bold = value.toBool();
+    }
+
+    return true;
+}
+
 } // namespace
 
 void TranslationDocument::clear()
@@ -63,6 +156,7 @@ void TranslationDocument::clear()
     m_coverPages = 0;
     m_contentsPages = 0;
     m_blocks.clear();
+    m_styles.clear();
 }
 
 bool TranslationDocument::loadFromJson(
@@ -96,7 +190,61 @@ bool TranslationDocument::loadFromJson(
     }
 
     const QJsonObject root = json.object();
+    // 读取全局文本样式
+    QMap<QString, TranslationStyle> styles;
 
+    const QJsonValue stylesValue =
+        root.value(QStringLiteral("styles"));
+
+    // styles 可以缺省，以兼容旧版 JSON
+    if (!stylesValue.isUndefined()) {
+        if (!stylesValue.isObject()) {
+            setError(
+                errorMessage,
+                QStringLiteral("Invalid styles object")
+            );
+            return false;
+        }
+
+        const QJsonObject stylesObject = stylesValue.toObject();
+
+        for (const QString &type : stylesObject.keys()) {
+            if (type.trimmed().isEmpty()) {
+                setError(
+                    errorMessage,
+                    QStringLiteral("Empty style type name")
+                );
+                return false;
+            }
+
+            const QJsonValue styleValue =
+                stylesObject.value(type);
+
+            if (!styleValue.isObject()) {
+                setError(
+                    errorMessage,
+                    QStringLiteral("Style '%1' must be an object")
+                        .arg(type)
+                );
+                return false;
+            }
+
+            TranslationStyle style;
+
+            if (!readTranslationStyle(
+                    styleValue.toObject(),
+                    style)) {
+                setError(
+                    errorMessage,
+                    QStringLiteral("Invalid properties in style '%1'")
+                        .arg(type)
+                );
+                return false;
+            }
+
+            styles.insert(type, style);
+        }
+    }
     // 读取页码映射配置
     const QJsonValue mappingValue =
         root.value(QStringLiteral("page_mapping"));
@@ -153,6 +301,8 @@ bool TranslationDocument::loadFromJson(
 
     QVector<TranslationBlock> blocks;
     blocks.reserve(translations.size());
+    // 用于检查翻译块 ID 是否重复
+    QSet<QString> blockIds;
 
     for (qsizetype i = 0; i < translations.size(); ++i) {
         if (!translations.at(i).isObject()) {
@@ -176,6 +326,35 @@ bool TranslationDocument::loadFromJson(
                 QStringLiteral("translations[%1]: missing id").arg(i)
             );
             return false;
+        }
+
+        if (blockIds.contains(block.id)) {
+            setError(
+                errorMessage,
+                QStringLiteral("translations[%1]: duplicate id '%2'")
+                    .arg(i)
+                    .arg(block.id)
+            );
+            return false;
+        }
+
+        blockIds.insert(block.id);
+
+        // 文本类别，缺省为 body，兼容旧版 JSON
+        const QJsonValue typeValue =
+            object.value(QStringLiteral("type"));
+
+        if (!typeValue.isUndefined()) {
+            if (!typeValue.isString() ||
+                typeValue.toString().trimmed().isEmpty()) {
+                setError(
+                    errorMessage,
+                    QStringLiteral("translations[%1]: invalid type").arg(i)
+                );
+                return false;
+            }
+
+            block.type = typeValue.toString();
         }
 
         if (!readPositiveInteger(
@@ -268,6 +447,7 @@ bool TranslationDocument::loadFromJson(
     m_coverPages = coverPages;
     m_contentsPages = contentsPages;
     m_blocks = std::move(blocks);
+    m_styles = std::move(styles);
 
     if (errorMessage) {
         errorMessage->clear();
@@ -362,4 +542,27 @@ int TranslationDocument::contentsPages() const
 int TranslationDocument::blockCount() const
 {
     return m_blocks.size();
+}
+
+TranslationStyle TranslationDocument::styleForType(
+    const QString &type
+) const
+{
+    // 优先查找指定类别
+    const auto it = m_styles.constFind(type);
+
+    if (it != m_styles.cend()) {
+        return it.value();
+    }
+
+    // 未找到时回退到 body
+    const auto bodyIt =
+        m_styles.constFind(QStringLiteral("body"));
+
+    if (bodyIt != m_styles.cend()) {
+        return bodyIt.value();
+    }
+
+    // 连 body 都没有时，返回默认样式
+    return TranslationStyle{};
 }

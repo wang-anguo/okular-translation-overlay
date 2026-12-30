@@ -3920,12 +3920,26 @@ void PageView::drawDocumentOnPainter(const QRect contentsRect, QPainter *p)
                         TranslationBackgroundMode::Opaque) {
                         p->fillRect(translationRect, Qt::white);
                     }
-                    p->setPen(QColor(0, 80, 220, 220));
 
+                    // Get the style for this translation block.
+                    const TranslationStyle style =
+                        m_translationDocument->styleForType(block.type);
+
+                    // Apply text color and opacity.
+                    QColor textColor = style.color;
+                    textColor.setAlpha(style.opacity);
+                    p->setPen(textColor);
+
+                    // Apply font size and weight.
                     QFont translationFont = p->font();
-                    translationFont.setPixelSize(
-                        qMax(1, qRound(translationRect.height() * 0.8))
-                    );
+
+                    const int fontSize = style.autoFontSize
+                        ? qMax(1, qRound(translationRect.height() * 0.8))
+                        : style.fontSize;
+
+                    translationFont.setPixelSize(fontSize);
+                    translationFont.setBold(style.bold);
+
                     p->setFont(translationFont);
 
                     p->drawText(

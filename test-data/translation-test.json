@@ -6,9 +6,33 @@
     "cover_pages": 0,
     "contents_pages": 0
   },
+  "styles": {
+    "body": {
+      "font_size": 16,
+      "font_size_mode": "auto",
+      "color": "#202020",
+      "opacity": 255,
+      "bold": false
+    },
+    "header1": {
+      "font_size": 28,
+      "font_size_mode": "fixed",
+      "color": "#0050A0",
+      "opacity": 255,
+      "bold": true
+    },
+    "header2": {
+      "font_size": 22,
+      "font_size_mode": "fixed",
+      "color": "#2070B0",
+      "opacity": 255,
+      "bold": true
+    }
+  },
   "translations": [
     {
       "id": "text_001",
+      "type": "header1",
       "page": 25,
       "bbox": [0.135667, 0.108756, 0.358862, 0.152995],
       "source": "Introduction",
@@ -16,6 +40,7 @@
     },
     {
       "id": "text_002",
+      "type": "body",
       "page": 25,
       "bbox": [0.20, 0.30, 0.50, 0.35],
       "source": "Finite Element Method",
@@ -23,6 +48,7 @@
     },
     {
       "id": "text_003",
+      "type": "header2",
       "page": 26,
       "bbox": [0.15, 0.20, 0.45, 0.25],
       "source": "Element Formulation",

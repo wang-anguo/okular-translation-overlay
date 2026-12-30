@@ -2,7 +2,9 @@
 #define OKULAR_TRANSLATIONDOCUMENT_H
 
 #include "translationblock.h"
+#include "translationstyle.h"
 
+#include <QMap>
 #include <QString>
 #include <QVector>
 
@@ -37,11 +39,14 @@ public:
     int coverPages() const;
     int contentsPages() const;
     int blockCount() const;
+    // 根据类别查询样式
+    TranslationStyle styleForType(const QString &type) const;
 private:
     int m_coverPages = 0;
     int m_contentsPages = 0;
 
     QVector<TranslationBlock> m_blocks;
+    QMap<QString, TranslationStyle> m_styles;
 };
 
 #endif
