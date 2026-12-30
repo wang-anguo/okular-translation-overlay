@@ -165,6 +165,9 @@ public:
 public Q_SLOTS: // dbus
     Q_SCRIPTABLE void setTranslationEnabled(bool enabled);
     Q_SCRIPTABLE bool translationEnabled() const;
+    Q_SCRIPTABLE bool loadTranslationFile(const QString &path);
+    Q_SCRIPTABLE void clearTranslation();
+    Q_SCRIPTABLE QString translationFile() const;
     Q_SCRIPTABLE Q_NOREPLY void goToPage(uint page) override;
     Q_SCRIPTABLE Q_NOREPLY void openDocument(const QString &doc);
     Q_SCRIPTABLE uint pages();
@@ -374,6 +377,7 @@ private:
     QPointer<ThumbnailList> m_thumbnailList;
     QPointer<PageView> m_pageView;
     TranslationDocument m_translationDocument;
+    QString m_translationFilePath;
     QPointer<TOC> m_toc;
     bool m_tocEnabled;
     QPointer<MiniBarLogic> m_miniBarLogic;

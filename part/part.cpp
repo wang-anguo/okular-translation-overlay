@@ -36,6 +36,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFile>
+#include <QFileInfo>
 #include <QDir>
 #include <QDebug>
 #include <QFileDialog>
@@ -1305,6 +1306,51 @@ bool Part::translationEnabled() const
     return m_pageView && m_pageView->translationEnabled();
 }
 
+bool Part::loadTranslationFile(const QString &path)
+{
+    const QString absolutePath = QFileInfo(path).absoluteFilePath();
+
+    QString translationError;
+
+    if (!m_translationDocument.loadFromJson(
+            absolutePath, &translationError)) {
+        qWarning() << "[Translation]"
+                   << "Failed to load:"
+                   << absolutePath
+                   << translationError;
+        return false;
+    }
+
+    m_translationFilePath = absolutePath;
+
+    qDebug() << "[Translation]"
+             << "Loaded"
+             << m_translationDocument.blockCount()
+             << "translation blocks from"
+             << m_translationFilePath;
+
+    if (m_pageView) {
+        m_pageView->viewport()->update();
+    }
+
+    return true;
+}
+
+void Part::clearTranslation()
+{
+    m_translationDocument.clear();
+    m_translationFilePath.clear();
+
+    if (m_pageView) {
+        m_pageView->viewport()->update();
+    }
+}
+
+QString Part::translationFile() const
+{
+    return m_translationFilePath;
+}
+
 QString Part::currentDocument()
 {
     return m_document->currentDocument().toDisplayString(QUrl::PreferLocalFile);
@@ -1624,28 +1670,6 @@ bool Part::openFile()
     }
 
     if (ok) {
-        // TEMP: load translation JSON for MVP testing
-        const QString translationJsonPath =
-            QDir::homePath()
-            + QStringLiteral("/sky/okular/okular/test-data/translation-test.json");
-
-        QString translationError;
-        if (!m_translationDocument.loadFromJson(
-                translationJsonPath, &translationError)) {
-            qWarning() << "[Translation]"
-                       << "Failed to load:"
-                       << translationJsonPath
-                       << translationError;
-        } else {
-            qDebug() << "[Translation]"
-                     << "Loaded"
-                     << m_translationDocument.blockCount()
-                     << "translation blocks";
-
-            if (m_pageView) {
-                m_pageView->viewport()->update();
-            }
-        }
         auto refreshMessage = [this]() {
             KMessageWidget::MessageType messageType;
             QString message;
@@ -1964,6 +1988,7 @@ bool Part::closeUrl(bool promptToSave)
 
     m_document->setHistoryClean(true);
     m_translationDocument.clear();
+    m_translationFilePath.clear();
 
     if (!m_temporaryLocalFile.isNull() && m_temporaryLocalFile != localFilePath()) {
         QFile::remove(m_temporaryLocalFile);
